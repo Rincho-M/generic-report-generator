@@ -6,9 +6,8 @@ public class CreateReportRequestValidator : AbstractValidator<CreateReportReques
 {
     public CreateReportRequestValidator()
     {
-        RuleFor(x => x.City)
-            .NotEmpty()
-            .MaximumLength(100);
+        RuleFor(x => x.CityId)
+            .GreaterThan(0);
 
         RuleFor(x => x.FromDate)
             .LessThanOrEqualTo(x => x.ToDate);

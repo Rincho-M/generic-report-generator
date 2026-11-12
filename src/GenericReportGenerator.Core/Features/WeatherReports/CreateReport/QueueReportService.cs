@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using GenericReportGenerator.Infrastructure.Common;
 using GenericReportGenerator.Infrastructure.Common.Outbox;
+using GenericReportGenerator.Infrastructure.Features.Cities;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports.ReportFiles;
 
@@ -13,13 +14,18 @@ public class QueueReportService
 {
     private readonly AppDbContext _dbContext;
 
-    public QueueReportService(AppDbContext dbContext)
+    private readonly ICityRepository _cityRepository;
+
+    public QueueReportService(AppDbContext dbContext, ICityRepository cityRepository)
     {
         _dbContext = dbContext;
+        _cityRepository = cityRepository;
     }
 
-    public async Task<Report> QueueReport(string city, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
+    public async Task<Report> QueueReport(long cityId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
     {
+        CityInfo city = await _cityRepository.GetById(cityId, ct);
+
         DateTimeOffset currentDateTime = DateTimeOffset.UtcNow;
 
         Report report = new()
@@ -27,7 +33,11 @@ public class QueueReportService
             Id = Guid.CreateVersion7(),
             Status = ReportStatus.Pending,
             CreatedAt = currentDateTime,
-            City = city,
+            CityId = city.Id,
+            City = city.Name,
+            CountryCode = city.CountryCode,
+            Latitude = city.Latitude,
+            Longitude = city.Longitude,
             FromDate = fromDate,
             ToDate = toDate,
         };

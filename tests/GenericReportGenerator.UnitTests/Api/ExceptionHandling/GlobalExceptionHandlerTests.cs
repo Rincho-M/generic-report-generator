@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 
-namespace GenericReportGenerator.UnitTests.ExceptionHandling;
+namespace GenericReportGenerator.UnitTests.Api.ExceptionHandling;
 
 public class GlobalExceptionHandlerTests
 {

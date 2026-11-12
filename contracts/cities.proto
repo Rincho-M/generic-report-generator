@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package cities.v1;
+
+option csharp_namespace = "GenericReportGenerator.Contracts.Cities";
+
+service CitiesService {
+  rpc SearchCities (SearchCitiesRequest) returns (SearchCitiesResponse);
+  rpc GetCity (GetCityRequest) returns (City);
+}
+
+message SearchCitiesRequest {
+  string query = 1;
+  int32 limit = 2;
+}
+
+message SearchCitiesResponse {
+  repeated City cities = 1;
+}
+
+message GetCityRequest {
+  int64 id = 1;
+}
+
+message City {
+  int64 id = 1; // GeoNames id.
+  string name = 2;
+  string country_code = 3;
+  string admin1_code = 4;
+  double latitude = 5;
+  double longitude = 6;
+  int64 population = 7;
+}

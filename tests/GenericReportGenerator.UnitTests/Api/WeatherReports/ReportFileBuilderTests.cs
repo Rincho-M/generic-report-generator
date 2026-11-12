@@ -4,12 +4,14 @@ using FluentAssertions.Execution;
 using GenericReportGenerator.Core.Features.WeatherReports.CreateReport;
 using GenericReportGenerator.Core.Features.WeatherReports.CreateReport.Exceptions;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports.WeatherData;
-using static GenericReportGenerator.UnitTests.WeatherReports.ReportFileBuilderTestCases;
+using static GenericReportGenerator.UnitTests.Api.WeatherReports.ReportFileBuilderTestCases;
 
-namespace GenericReportGenerator.UnitTests.WeatherReports;
+namespace GenericReportGenerator.UnitTests.Api.WeatherReports;
 
 public class ReportFileBuilderTests
 {
+    private const string CountryCode = "GB";
+
     private ReportFileBuilder _sut;
 
     [SetUp]
@@ -20,10 +22,10 @@ public class ReportFileBuilderTests
 
     [TestCaseSource(typeof(ReportFileBuilderTestCases), nameof(ValidDiverseData))]
     public void Build_ShouldReturn_CorrectStream(
-        Guid id, string city, DateOnly from, DateOnly to, List<WeatherDataPoint> weatherData)
+        string city, List<WeatherDataPoint> weatherData)
     {
         // Act
-        Stream stream = _sut.Build(id, city, from, to, weatherData);
+        Stream stream = _sut.Build(city, CountryCode, weatherData);
 
         // Assert
         using (new AssertionScope())
@@ -37,10 +39,10 @@ public class ReportFileBuilderTests
 
     [TestCaseSource(typeof(ReportFileBuilderTestCases), nameof(ValidDiverseData))]
     public void Build_ShouldCreate_WorksheetWithCorrectText(
-        Guid id, string city, DateOnly from, DateOnly to, List<WeatherDataPoint> weatherData)
+        string city, List<WeatherDataPoint> weatherData)
     {
         // Act
-        using Stream stream = _sut.Build(id, city, from, to, weatherData);
+        using Stream stream = _sut.Build(city, CountryCode, weatherData);
         using XLWorkbook workbook = new(stream);
 
         // Assert
@@ -50,7 +52,7 @@ public class ReportFileBuilderTests
             IXLWorksheet sheet = workbook.Worksheets.Single();
             sheet.Name.Should().Be("Weather History");
 
-            sheet.Cell("A1").Value.ToString().Should().Be(string.Format("Weather Report for {0}", city));
+            sheet.Cell("A1").Value.ToString().Should().Be(string.Format("Weather Report for {0}, {1}", city, CountryCode));
 
             IXLTable? table = sheet.Tables.FirstOrDefault();
             table.Should().NotBeNull();
@@ -61,10 +63,10 @@ public class ReportFileBuilderTests
 
     [TestCaseSource(typeof(ReportFileBuilderTestCases), nameof(ValidDiverseData))]
     public void Build_ShouldInsert_CorrectNumberOfRowsAndDataValues(
-        Guid id, string city, DateOnly from, DateOnly to, List<WeatherDataPoint> weatherData)
+        string city, List<WeatherDataPoint> weatherData)
     {
         // Act
-        using Stream stream = _sut.Build(id, city, from, to, weatherData);
+        using Stream stream = _sut.Build(city, CountryCode, weatherData);
         using XLWorkbook workbook = new(stream);
 
         // Assert
@@ -73,8 +75,8 @@ public class ReportFileBuilderTests
             IXLTable table = workbook.Worksheets.Single().Table(0);
 
             // Empty tables have row count of 1 and tables with one row also have row count of 1.
-            int rowsCount = weatherData.Count == 0 ? 1 : table.DataRange.Rows().Count();
-            table.DataRange.Rows().Count().Should().Be(rowsCount);
+            int expectedRowsCount = weatherData.Count == 0 ? 1 : weatherData.Count;
+            table.DataRange.Rows().Count().Should().Be(expectedRowsCount);
 
             int rowIndex = 1;
             foreach (WeatherDataPoint point in weatherData)
@@ -94,10 +96,10 @@ public class ReportFileBuilderTests
 
     [TestCaseSource(typeof(ReportFileBuilderTestCases), nameof(NullWeatherData))]
     public void Build_ShouldThrow_WhenWeatherDataIsNull(
-        Guid id, string city, DateOnly from, DateOnly to, List<WeatherDataPoint> weatherData)
+        string city, List<WeatherDataPoint> weatherData)
     {
         // Act
-        Action act = () => _sut.Build(id, city, from, to, weatherData);
+        Action act = () => _sut.Build(city, CountryCode, weatherData);
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
@@ -105,10 +107,10 @@ public class ReportFileBuilderTests
 
     [TestCaseSource(typeof(ReportFileBuilderTestCases), nameof(InvalidTemperature))]
     public void Build_ShouldThrow_WhenTemperatureIsInvalid(
-        Guid id, string city, DateOnly from, DateOnly to, List<WeatherDataPoint> weatherData)
+        string city, List<WeatherDataPoint> weatherData)
     {
         // Act
-        Action act = () => _sut.Build(id, city, from, to, weatherData);
+        Action act = () => _sut.Build(city, CountryCode, weatherData);
 
         // Assert
         act.Should().Throw<UndisplayableExcelNumberException>();

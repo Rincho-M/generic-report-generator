@@ -26,7 +26,11 @@ public static class GetReportEndpoint
         {
             Id = report.Id,
             Status = report.Status,
+            CityId = report.CityId,
             City = report.City,
+            CountryCode = report.CountryCode,
+            Latitude = report.Latitude,
+            Longitude = report.Longitude,
             FromDate = report.FromDate,
             ToDate = report.ToDate,
             CreatedAt = report.CreatedAt

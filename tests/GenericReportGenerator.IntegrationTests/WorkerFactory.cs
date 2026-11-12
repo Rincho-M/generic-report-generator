@@ -1,6 +1,8 @@
 ﻿extern alias WorkerAlias;
 
 using System.Reflection;
+using MassTransit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using WorkerProgram = WorkerAlias::Program;
 
@@ -11,6 +13,8 @@ namespace GenericReportGenerator.IntegrationTests;
 /// </summary>
 public class WorkerFactory : IAsyncDisposable
 {
+    private static readonly TimeSpan _busStartTimeout = TimeSpan.FromSeconds(30);
+
     private IHost? _host;
 
     private Dictionary<string, string?> _configOverrides = new()
@@ -20,6 +24,14 @@ public class WorkerFactory : IAsyncDisposable
         { "RabbitMq:Host", Setup.RabbitContainer.Hostname },
         { "RabbitMq:Port", Setup.RabbitContainer.GetMappedPublicPort(Setup.ApiConfiguration["RabbitMq:Port"]).ToString() },
     };
+
+    public WorkerFactory(IReadOnlyDictionary<string, string?>? configOverrides = null)
+    {
+        foreach (KeyValuePair<string, string?> configOverride in configOverrides ?? new Dictionary<string, string?>())
+        {
+            _configOverrides[configOverride.Key] = configOverride.Value;
+        }
+    }
 
     public async Task Start()
     {
@@ -34,6 +46,15 @@ public class WorkerFactory : IAsyncDisposable
         _host = WorkerProgram.TestHost ?? throw new NullReferenceException("Worker host is null after it's Main() was executed.");
 
         await _host.StartAsync();
+
+        // Host start doesn't wait for the bus, and a bus stopped during its startup still finishes starting.
+        // Without waiting here, a short test leaves behind a running consumer that takes messages of later tests.
+        IBusControl bus = _host.Services.GetRequiredService<IBusControl>();
+        BusHealthStatus busStatus = await bus.WaitForHealthStatus(BusHealthStatus.Healthy, _busStartTimeout);
+        if (busStatus != BusHealthStatus.Healthy)
+        {
+            throw new InvalidOperationException($"Worker bus is {busStatus} after waiting for {_busStartTimeout}.");
+        }
     }
 
     public async ValueTask DisposeAsync()

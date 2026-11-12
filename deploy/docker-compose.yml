@@ -54,9 +54,29 @@ services:
       - RabbitMq__Username=admin
       - RabbitMq__Password=admin
       - ReportFiles__BasePath=/app/generated_reports
+      - Geocoding__Url=http://geocoding:8080
       - Serilog__WriteTo__0__Args__formatter=Serilog.Formatting.Compact.RenderedCompactJsonFormatter,Serilog.Formatting.Compact
     volumes:
       - ../assets/generated_reports:/app/generated_reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+      geocoding:
+        condition: service_started
+
+  geocoding:
+    image: report-geocoding:dev
+    container_name: report-geocoding
+    build:
+      context: ../
+      dockerfile: src/GenericReportGenerator.Geocoding/Dockerfile
+    ports:
+      - "8090:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Database=Host=postgres;Database=reportdb;Username=admin;Password=admin
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,6 +115,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__Database=Host=postgres;Database=reportdb;Username=admin;Password=admin
+      - Seeding__GeoNames__FilePath=/app/assets/geonames/cities500.txt
+    volumes:
+      - ../assets/geonames:/app/assets/geonames:ro
     depends_on:
       postgres:
         condition: service_healthy

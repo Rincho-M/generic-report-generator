@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using GenericReportGenerator.Contracts.Cities;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GenericReportGenerator.IntegrationTests;
 
@@ -10,6 +12,13 @@ namespace GenericReportGenerator.IntegrationTests;
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    private readonly GeocodingFactory _geocodingFactory;
+
+    public ApiFactory(GeocodingFactory geocodingFactory)
+    {
+        _geocodingFactory = geocodingFactory;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((context, config) =>
@@ -20,9 +29,18 @@ public class ApiFactory : WebApplicationFactory<Program>
                 { "ConnectionStrings:Database", Setup.DbContainer.GetConnectionString() },
                 { "RabbitMq:Host", Setup.RabbitContainer.Hostname },
                 { "RabbitMq:Port", Setup.RabbitContainer.GetMappedPublicPort(Setup.ApiConfiguration["RabbitMq:Port"]).ToString() },
+                { "Geocoding:Url", _geocodingFactory.Server.BaseAddress.ToString() },
             };
 
             config.AddInMemoryCollection(overrides);
+        });
+
+        builder.ConfigureTestServices(services =>
+        {
+            // Route gRPC calls to the in-process geocoding service.
+            services
+                .AddGrpcClient<CitiesService.CitiesServiceClient>()
+                .ConfigurePrimaryHttpMessageHandler(() => _geocodingFactory.Server.CreateHandler());
         });
     }
 }

@@ -12,7 +12,15 @@ public class Report
 
     public ReportStatus Status { get; set; }
 
+    public long CityId { get; set; }
+
     public required string City { get; set; }
+
+    public required string CountryCode { get; set; }
+
+    public double Latitude { get; set; }
+
+    public double Longitude { get; set; }
 
     public DateOnly FromDate { get; set; }
 
@@ -42,9 +50,22 @@ public class Report
             builder.Property(x => x.CreatedAt)
                 .IsRequired();
 
+            builder.Property(x => x.CityId)
+                .IsRequired();
+
             builder.Property(x => x.City)
                 .IsRequired()
-                .HasMaxLength(128);
+                .HasMaxLength(200);
+
+            builder.Property(x => x.CountryCode)
+                .IsRequired()
+                .HasMaxLength(2);
+
+            builder.Property(x => x.Latitude)
+                .IsRequired();
+
+            builder.Property(x => x.Longitude)
+                .IsRequired();
 
             builder.Property(x => x.FromDate)
                 .IsRequired();

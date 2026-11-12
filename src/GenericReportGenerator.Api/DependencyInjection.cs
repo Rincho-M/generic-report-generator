@@ -1,10 +1,12 @@
 ﻿using GenericReportGenerator.Api.ExceptionHandling;
-using GenericReportGenerator.Api.Features.WeatherReports;
+using GenericReportGenerator.Contracts.Cities;
 using GenericReportGenerator.Core.Common.Outbox;
+using GenericReportGenerator.Core.Features.Cities.SearchCities;
 using GenericReportGenerator.Core.Features.WeatherReports.CreateReport;
 using GenericReportGenerator.Core.Features.WeatherReports.GetFile;
 using GenericReportGenerator.Core.Features.WeatherReports.GetReport;
 using GenericReportGenerator.Infrastructure.Common.Outbox;
+using GenericReportGenerator.Infrastructure.Features.Cities;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports.ReportFiles;
 using GenericReportGenerator.Shared;
 using MassTransit.Logging;
@@ -37,7 +39,8 @@ public static class DependencyInjection
             typeof(DetailErrorResponse),
             ["application/json"]));
 
-        Routes.Map(group);
+        Features.WeatherReports.Routes.Map(group);
+        Features.Cities.Routes.Map(group);
     }
 
     public static void AddServices(this IServiceCollection services, IConfiguration config)
@@ -45,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<QueueReportService>();
         services.AddScoped<GetReportService>();
         services.AddScoped<GetFileSerivce>();
+        services.AddScoped<SearchCitiesProxyService>();
     }
 
     public static void AddRepositories(this IServiceCollection services, IConfiguration config)
@@ -52,10 +56,21 @@ public static class DependencyInjection
         services.AddScoped<IReportFileRepository, ReportFileRepository>();
     }
 
+    public static void AddIntegrations(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddGrpcClient<CitiesService.CitiesServiceClient>(options =>
+        {
+            options.Address = new Uri(config.GetRequiredValue("Geocoding:Url"));
+        });
+        services.AddScoped<ICityRepository, GrpcCityRepository>();
+    }
+
     public static void AddOptions(this IServiceCollection services, IConfiguration config)
     {
         IConfigurationSection reportFilesSection = config.GetSection(ReportFilesOptions.SectionName);
         services.Configure<ReportFilesOptions>(reportFilesSection);
+        IConfigurationSection geocodingSection = config.GetSection(GeocodingOptions.SectionName);
+        services.Configure<GeocodingOptions>(geocodingSection);
     }
 
     public static void AddOutbox(this IServiceCollection services, IConfiguration config)

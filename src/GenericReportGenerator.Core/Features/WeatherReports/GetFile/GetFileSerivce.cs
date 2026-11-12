@@ -12,7 +12,7 @@ public class GetFileSerivce
 
     private readonly IReportFileRepository _reportFileRepository;
 
-    private const string _readableNameFormat = "WeatherReport_{0}_{1:yyyyMMdd}_{2:yyyyMMdd}.xlsx";
+    private const string _readableNameFormat = "WeatherReport_{0}_{1}_{2:yyyyMMdd}_{3:yyyyMMdd}.xlsx";
 
     public GetFileSerivce(
         AppDbContext dbContext,
@@ -35,7 +35,7 @@ public class GetFileSerivce
 
         ReportFile file = await _reportFileRepository.GetByReportId(reportId);
 
-        file.ReadableFileName = string.Format(_readableNameFormat, report.City, report.FromDate, report.ToDate);
+        file.ReadableFileName = string.Format(_readableNameFormat, report.City, report.CountryCode, report.FromDate, report.ToDate);
 
         return file;
     }

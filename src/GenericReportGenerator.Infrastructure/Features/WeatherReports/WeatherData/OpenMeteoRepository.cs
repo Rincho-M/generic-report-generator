@@ -31,49 +31,10 @@ public class OpenMeteoRepository : IWeatherDataRepository
     }
 
     /// <summary>
-    /// Get historic weather data for the specified city and date range.
+    /// Get historic weather data by coordinates from OpenMeteo API and convert it to usable format.
     /// </summary>
     public async Task<IReadOnlyCollection<WeatherDataPoint>> GetWeatherHistory(
-        string city,
-        DateOnly fromDate,
-        DateOnly toDate,
-        CancellationToken ct)
-    {
-        Coordinates cityCoordinates = await GetCityCoordinates(city, ct);
-        IReadOnlyCollection<WeatherDataPoint> data = await GetWeatherHistory(cityCoordinates, fromDate, toDate, ct);
-
-        return data;
-    }
-
-    /// <summary>
-    /// Internal method to get city coordinates by city name from OpenMeteo API.
-    /// </summary>
-    private async Task<Coordinates> GetCityCoordinates(string city, CancellationToken ct)
-    {
-        string requestUrl = _config.GeocodingUrl.SetQueryParam("name", city);
-        GeocodingResponse? response = await _httpClient.GetFromJsonAsync<GeocodingResponse>(requestUrl, ct);
-        GeocodingResult? result = response?.Results?.FirstOrDefault();
-
-        if (result is null ||
-            result.Name?.ToLower() != city.ToLower())
-        {
-            throw new CityNotFoundException(city);
-        }
-        if (result.Latitude is null || result.Longitude is null)
-        {
-            throw new InvalidCoordinatesForCityException(city, result.Latitude, result.Longitude);
-        }
-
-        Coordinates cityCoordinates = new(result.Latitude.Value, result.Longitude.Value);
-
-        return cityCoordinates;
-    }
-
-    /// <summary>
-    /// Internal method to get historic weather data by coordinates from OpenMeteo API and convert it to usable format.
-    /// </summary>
-    private async Task<IReadOnlyCollection<WeatherDataPoint>> GetWeatherHistory(
-        Coordinates cityCoordinates,
+        Coordinates coordinates,
         DateOnly fromDate,
         DateOnly toDate,
         CancellationToken ct)
@@ -81,8 +42,8 @@ public class OpenMeteoRepository : IWeatherDataRepository
         string requestUrl = _config.ArchiveUrl
             .SetQueryParams(new
             {
-                latitude = cityCoordinates.Latitude,
-                longitude = cityCoordinates.Longitude,
+                latitude = coordinates.Latitude,
+                longitude = coordinates.Longitude,
                 start_date = fromDate.ToString(DateFormat),
                 end_date = toDate.ToString(DateFormat),
                 daily = "temperature_2m_max",
@@ -122,24 +83,6 @@ public class OpenMeteoRepository : IWeatherDataRepository
     }
 
     #region OpenMeteo responses
-    private record GeocodingResponse
-    {
-        [JsonPropertyName("results")]
-        public IReadOnlyCollection<GeocodingResult>? Results { get; init; }
-    }
-
-    private record GeocodingResult
-    {
-        [JsonPropertyName("name")]
-        public string? Name { get; init; }
-
-        [JsonPropertyName("latitude")]
-        public double? Latitude { get; init; }
-
-        [JsonPropertyName("longitude")]
-        public double? Longitude { get; init; }
-    }
-
     private record ArchiveResponse
     {
         [JsonPropertyName("daily")]

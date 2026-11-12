@@ -1,4 +1,5 @@
 ﻿using GenericReportGenerator.Infrastructure.Common;
+using GenericReportGenerator.Migrations.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         dbBuilder.MigrationsAssembly(typeof(Program).Assembly);
     });
 });
+builder.Services.AddScoped<GeoNamesSeeder>();
 
 IHost host = builder.Build();
 
@@ -49,6 +51,23 @@ try
 catch (Exception exception)
 {
     logger.LogCritical(exception, "Database migration failed.");
+    throw;
+}
+
+// Seeding.
+try
+{
+    GeoNamesSeedingOptions seedingOptions = builder.Configuration
+        .GetRequiredSection(GeoNamesSeedingOptions.SectionName)
+        .Get<GeoNamesSeedingOptions>()!;
+    string seedingFilePath = Path.GetFullPath(seedingOptions.FilePath, builder.Environment.ContentRootPath);
+
+    GeoNamesSeeder seeder = scope.ServiceProvider.GetRequiredService<GeoNamesSeeder>();
+    await seeder.SeedAsync(seedingFilePath, CancellationToken.None);
+}
+catch (Exception exception)
+{
+    logger.LogCritical(exception, "Database seeding failed.");
     throw;
 }
 

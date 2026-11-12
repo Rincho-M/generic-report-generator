@@ -12,10 +12,4 @@ public record OpenMeteoOptions
     /// Required for getting historical weather data.
     /// </summary>
     public required string ArchiveUrl { get; init; }
-
-    /// <summary>
-    /// Geocoding API URL.
-    /// Required for converting location names into coordinates for weather lookup.
-    /// </summary>
-    public required string GeocodingUrl { get; init; }
 }

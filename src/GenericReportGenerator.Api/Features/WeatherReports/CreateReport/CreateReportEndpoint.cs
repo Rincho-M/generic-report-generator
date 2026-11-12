@@ -23,7 +23,7 @@ public static class CreateReportEndpoint
     {
         await validator.ValidateAndThrowAsync(request, ct);
 
-        Report reportRequest = await reportService.QueueReport(request.City, request.FromDate, request.ToDate, ct);
+        Report reportRequest = await reportService.QueueReport(request.CityId, request.FromDate, request.ToDate, ct);
         CreateReportResponse responseData = new() { Id = reportRequest.Id, Status = reportRequest.Status };
 
         return Results.Ok(responseData);

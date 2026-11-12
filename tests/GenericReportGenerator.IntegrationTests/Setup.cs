@@ -1,6 +1,8 @@
 ﻿using GenericReportGenerator.Infrastructure.Common;
+using GenericReportGenerator.Migrations.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Testcontainers.Redis;
@@ -61,6 +63,11 @@ public class Setup
             .Options;
         using AppDbContext context = new(options);
         await context.Database.MigrateAsync();
+
+        // Seed cities from a small fixture instead of the full GeoNames dump.
+        string fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "geonames", "cities500.sample.txt");
+        GeoNamesSeeder seeder = new(context, NullLogger<GeoNamesSeeder>.Instance);
+        await seeder.SeedAsync(fixturePath, CancellationToken.None);
     }
 
     /// <summary>
