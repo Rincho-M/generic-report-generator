@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GenericReportGenerator.Api\GenericReportGenerator.Api.csproj" />
+    <ProjectReference Include="..\..\src\GenericReportGenerator.Geocoding\GenericReportGenerator.Geocoding.csproj" Aliases="GeocodingAlias" />
   </ItemGroup>
 
   <ItemGroup>

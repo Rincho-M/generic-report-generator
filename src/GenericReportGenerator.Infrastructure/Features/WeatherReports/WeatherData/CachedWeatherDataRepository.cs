@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Globalization;
+using System.Text.Json;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports.WeatherData.Exceptions;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
@@ -16,8 +17,6 @@ public class CachedWeatherDataRepository : IWeatherDataRepository
 
     private readonly ILogger<CachedWeatherDataRepository> _logger;
 
-    private const string cacheKeyFormat = "weather:{0}:{1:O}:{2:O}";
-
     public CachedWeatherDataRepository(
         IWeatherDataRepository innerRepository,
         IDistributedCache cache,
@@ -29,9 +28,11 @@ public class CachedWeatherDataRepository : IWeatherDataRepository
     }
 
     public async Task<IReadOnlyCollection<WeatherDataPoint>> GetWeatherHistory(
-        string city, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
+        Coordinates coordinates, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
     {
-        string cacheKey = string.Format(cacheKeyFormat, city.ToLowerInvariant(), fromDate, toDate);
+        string cacheKey = string.Create(
+            CultureInfo.InvariantCulture,
+            $"weather:{coordinates.Latitude:F4}:{coordinates.Longitude:F4}:{fromDate:O}:{toDate:O}");
         string? cachedDataRaw = await _cache.GetStringAsync(cacheKey, ct);
 
         // Cache hit.
@@ -52,7 +53,7 @@ public class CachedWeatherDataRepository : IWeatherDataRepository
         {
             _logger.LogInformation("Cache miss for {CacheKey}", cacheKey);
 
-            IReadOnlyCollection<WeatherDataPoint> data = await _innerRepository.GetWeatherHistory(city, fromDate, toDate, ct);
+            IReadOnlyCollection<WeatherDataPoint> data = await _innerRepository.GetWeatherHistory(coordinates, fromDate, toDate, ct);
 
             if (data.Any())
             {

@@ -12,6 +12,7 @@ COPY ["nuget.config", "."]
 COPY ["./src/GenericReportGenerator.Worker/GenericReportGenerator.Worker.csproj", "GenericReportGenerator.Worker/"]
 RUN dotnet restore "./GenericReportGenerator.Worker/GenericReportGenerator.Worker.csproj"
 COPY "./src/" "."
+COPY ["./contracts/", "/contracts/"]
 
 WORKDIR "/src/GenericReportGenerator.Worker"
 RUN dotnet build "./GenericReportGenerator.Worker.csproj" -c $BUILD_CONFIGURATION -o "/app/build"

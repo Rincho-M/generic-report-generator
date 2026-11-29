@@ -27,8 +27,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GenericReportGenerator.Api\GenericReportGenerator.Api.csproj" />
+    <ProjectReference Include="..\..\src\GenericReportGenerator.Geocoding\GenericReportGenerator.Geocoding.csproj" Aliases="GeocodingAlias" />
     <ProjectReference Include="..\..\src\GenericReportGenerator.Migrations\GenericReportGenerator.Migrations.csproj" />
     <ProjectReference Include="..\..\src\GenericReportGenerator.Worker\GenericReportGenerator.Worker.csproj" Aliases="WorkerAlias" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Fixtures\geonames\cities500.sample.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

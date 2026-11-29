@@ -13,14 +13,14 @@ public class ReportFileBuilder
     // It will fail to display numbers beyond this limit.
     private const double _excelNumberLimit = 9.99999999999999E+307;
 
-    public Stream Build(Guid id, string city, DateOnly fromDate, DateOnly toDate, IReadOnlyCollection<WeatherDataPoint> weatherData)
+    public Stream Build(string city, string countryCode, IReadOnlyCollection<WeatherDataPoint> weatherData)
     {
         using XLWorkbook workbook = new();
         IXLWorksheet worksheet = workbook.Worksheets.Add("Weather History");
 
         // Add a title.
         IXLCell titleCell = worksheet.Cell("A1");
-        titleCell.Value = $"Weather Report for {city}";
+        titleCell.Value = $"Weather Report for {city}, {countryCode}";
         titleCell.Style.Font.FontSize = 16;
         titleCell.Style.Font.Bold = true;
         titleCell.Style.Font.FontColor = XLColor.DarkBlue;

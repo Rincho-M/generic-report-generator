@@ -9,6 +9,8 @@ namespace GenericReportGenerator.IntegrationTests;
 /// </summary>
 public abstract class BaseTest
 {
+    protected GeocodingFactory GeocodingFactory;
+
     protected ApiFactory AppFactory;
 
     protected WorkerFactory WorkerFactory;
@@ -34,7 +36,11 @@ public abstract class BaseTest
     [SetUp]
     public async Task Setup()
     {
-        AppFactory = new ApiFactory();
+        // Started before the Api, so hosts don't build at the same time. Each Program.cs replaces the static Serilog logger.
+        GeocodingFactory = new GeocodingFactory();
+        GeocodingFactory.StartServer();
+
+        AppFactory = new ApiFactory(GeocodingFactory);
         HttpClient = AppFactory.CreateClient();
         ServiceScope = AppFactory.Services.CreateScope();
 
@@ -56,5 +62,6 @@ public abstract class BaseTest
         }
 
         await WorkerFactory.DisposeAsync();
+        await GeocodingFactory.DisposeAsync();
     }
 }

@@ -1,6 +1,6 @@
 ﻿using GenericReportGenerator.Infrastructure.Features.WeatherReports.WeatherData;
 
-namespace GenericReportGenerator.UnitTests.WeatherReports;
+namespace GenericReportGenerator.UnitTests.Api.WeatherReports;
 
 public class ReportFileBuilderTestCases
 {
@@ -8,10 +8,7 @@ public class ReportFileBuilderTestCases
     {
         new object[]
         {
-            Guid.Parse("019c03ca-d526-79f1-be83-dd04259ff333"),
             null!,
-            DateOnly.Parse("2023-01-01"),
-            DateOnly.Parse("2024-02-29"),
             new List<WeatherDataPoint>
             {
                 new() { Date = new DateOnly(2023, 01, 01), MaxTemperature = 15.5 },
@@ -19,10 +16,7 @@ public class ReportFileBuilderTestCases
         },
         new object[]
         {
-            Guid.Parse("019c03ca-d526-79f1-be83-dd04259ff333"),
             "New York San-Francisco München",
-            DateOnly.MinValue,
-            DateOnly.MaxValue,
             new List<WeatherDataPoint>
             {
                 new() { Date = new DateOnly(120, 07, 01), MaxTemperature = -5.0 },
@@ -36,10 +30,7 @@ public class ReportFileBuilderTestCases
         },
         new object[]
         {
-            Guid.Parse("019c03ca-d526-79f1-be83-dd04259ff333"),
             "CityCityCityCityCityCityCityCityCityCityCityCityCityCityCityCityCityCityCityCity",
-            DateOnly.MaxValue,
-            DateOnly.MinValue,
             new List<WeatherDataPoint>
             {
                 new() { Date = new DateOnly(2000, 01, 01), MaxTemperature =  9.99999999999999E+307 },
@@ -48,7 +39,7 @@ public class ReportFileBuilderTestCases
         },
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly), new List<WeatherDataPoint>()
+            string.Empty, new List<WeatherDataPoint>()
         },
     };
 
@@ -56,27 +47,27 @@ public class ReportFileBuilderTestCases
     {
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly),
+            string.Empty,
             new List<WeatherDataPoint>() { new() { Date = default, MaxTemperature = Math.BitIncrement(9.99999999999999E+307) } }
         },
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly),
+            string.Empty,
             new List<WeatherDataPoint>() { new() { Date = default, MaxTemperature = Math.BitDecrement(-9.99999999999999E+307) } }
         },
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly),
+            string.Empty,
             new List<WeatherDataPoint>() { new() { Date = default, MaxTemperature = double.PositiveInfinity } }
         },
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly),
+            string.Empty,
             new List<WeatherDataPoint>() { new() { Date = default, MaxTemperature = double.NegativeInfinity } }
         },
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly),
+            string.Empty,
             new List<WeatherDataPoint>() { new() { Date = default, MaxTemperature = double.NaN } }
         },
     };
@@ -85,7 +76,7 @@ public class ReportFileBuilderTestCases
     {
         new object[]
         {
-            default(Guid), string.Empty, default(DateOnly), default(DateOnly), null!
+            string.Empty, null!
         },
     };
 }

@@ -1,7 +1,7 @@
 ﻿using FluentValidation.TestHelper;
 using GenericReportGenerator.Api.Features.WeatherReports.CreateReport;
 
-namespace GenericReportGenerator.UnitTests.WeatherReports;
+namespace GenericReportGenerator.UnitTests.Api.WeatherReports;
 
 public class CreateReportRequestValidatorTests
 {
@@ -14,59 +14,29 @@ public class CreateReportRequestValidatorTests
         _validator = new CreateReportRequestValidator();
         _validModel = new CreateReportRequest
         {
-            City = "TestCity",
+            CityId = 1,
             FromDate = new DateOnly(2020, 1, 1),
             ToDate = new DateOnly(2020, 1, 5)
         };
     }
 
-    [Test]
-    public void ShouldFail_WhenCityIsEmpty()
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void ShouldFail_WhenCityIdIsNotPositive(long cityId)
     {
-        CreateReportRequest model = _validModel with { City = "" };
+        CreateReportRequest model = _validModel with { CityId = cityId };
         TestValidationResult<CreateReportRequest> result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.City);
+        result.ShouldHaveValidationErrorFor(x => x.CityId);
     }
 
     [Test]
-    public void ShouldFail_WhenCityIsNull()
+    public void ShouldSuccess_WhenCityIdIsPositive()
     {
-        CreateReportRequest model = _validModel with { City = null! };
+        CreateReportRequest model = _validModel with { CityId = 2643743 };
         TestValidationResult<CreateReportRequest> result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.City);
-    }
-
-    [Test]
-    public void ShouldSuccess_WhenCityIsValid()
-    {
-        CreateReportRequest model = _validModel with { City = "London" };
-        TestValidationResult<CreateReportRequest> result = _validator.TestValidate(model);
-
-        result.ShouldNotHaveValidationErrorFor(x => x.City);
-    }
-
-    [Test]
-    public void ShouldFail_WhenCityExceedsMaxLength()
-    {
-        string longCity = new('A', 101);
-        CreateReportRequest model = _validModel with { City = longCity };
-
-        TestValidationResult<CreateReportRequest> result = _validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(x => x.City);
-    }
-
-    [Test]
-    public void ShouldSuccess_WhenCityIsExactlyMaxLength()
-    {
-        string city = new('A', 100);
-        CreateReportRequest model = _validModel with { City = city };
-
-        TestValidationResult<CreateReportRequest> result = _validator.TestValidate(model);
-
-        result.ShouldNotHaveValidationErrorFor(x => x.City);
+        result.ShouldNotHaveValidationErrorFor(x => x.CityId);
     }
 
     [Test]

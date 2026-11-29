@@ -3,10 +3,10 @@
 public record CreateReportRequest
 {
     /// <summary>
-    /// City name to request a weather report from.
+    /// Id of the city to request a weather report from. Can be found through the city search endpoint.
     /// </summary>
-    /// <example>London</example>
-    public required string City { get; init; }
+    /// <example>2643743</example>
+    public required long CityId { get; init; }
 
     /// <summary>
     /// Inclusive lower limit of the requested weather report period. 

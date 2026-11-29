@@ -2,5 +2,5 @@
 
 public interface IWeatherDataRepository
 {
-    Task<IReadOnlyCollection<WeatherDataPoint>> GetWeatherHistory(string city, DateOnly fromDate, DateOnly toDate, CancellationToken ct);
+    Task<IReadOnlyCollection<WeatherDataPoint>> GetWeatherHistory(Coordinates coordinates, DateOnly fromDate, DateOnly toDate, CancellationToken ct);
 }

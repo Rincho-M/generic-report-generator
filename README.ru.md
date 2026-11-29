@@ -9,6 +9,7 @@
 #### Проект демонстрирует:
 - Внешнее кэширование *(Redis)*
 - Межсервисное взаимодействие через очередь *(RabbitMq)*
+- Синхронное межсервисное взаимодействие *(gRPC)*
 - Интеграция с внешним API *(OpenMeteo API)*
 - Асинхронная обработка длительных запросов *(Генерация отчетов)*
 - Хранение и доступ к бинарным данным (Blob) *(Файлы отчетов)*
@@ -21,8 +22,9 @@
 Проект следует варианту **N-Layer Architecture** с **Feature-based** структурой папок. Система спроектирована для обработки длительных задач, ресурсоемких для CPU/IO, без блокировки API для пользователя.
 
 ### Структура проекта
-- **src/apps**: Исполняемые точки входа (API, Worker, Migrations).
+- **src/apps**: Исполняемые точки входа (API, Worker, Geocoding, Migrations).
 - **src/libs**: Общая бизнес-логика (Core), доступ к данным (Infrastructure) и общая конфигурация (Shared).
+- **contracts**: gRPC-контракты (`cities.proto`). Компилируются один раз, в Infrastructure.
 - **tests**: Интеграционные и модульные тесты.
 
 ### Пример потока данных
@@ -44,9 +46,11 @@
 
 **Worker.** `GlobalExceptionFilter` выполняется на каждой попытке обработки, внутри пайпа повторов. Доменное исключение пишется на уровне warning, системное — на уровне error, после чего исключение пробрасывается дальше. Отмена операции не логируется. Системное исключение пишется на каждой попытке, и MassTransit повторяет такие исключения с экспоненциальной задержкой. `DomainException` из повторов исключен, поэтому оно пишется один раз и сообщение сразу уходит в fault. Fault-консьюмер ошибку повторно не логирует, а переводит отчет в статус `Failed`.
 
+**Geocoding.** `GlobalExceptionInterceptor` — единственное место логирования gRPC-ошибок, с теми же уровнями логирования, что и в API. Валидация возвращает `InvalidArgument`. `NotFoundException` возвращает `NotFound`, любое другое доменное исключение — `FailedPrecondition`. Системное исключение возвращает `Internal` с общим сообщением. Трейлеры ответа содержат `trace-id`. На стороне API `NotFound` становится доменным исключением, а любая другая gRPC-ошибка — системным.
+
 **Другие границы.** Диспетчер outbox пишет собственное сообщение и продолжает опрос. Процесс миграций пишет исключение на уровне critical и пробрасывает его. Перехват в хосте API и Worker пишет fatal, если процесс завершается.
 
-**Структурированное логирование.** Serilog пишет JSON. Шаблоны используют именованные свойства, а исключение передается в вызов логгера, чтобы стек попал в событие. `TraceId` связывает логи API и Worker.
+**Структурированное логирование.** Serilog пишет JSON. Шаблоны используют именованные свойства, а исключение передается в вызов логгера, чтобы стек попал в событие. `TraceId` связывает логи API, Worker и сервиса Geocoding.
 
 ## 🚀 Деплой
 
@@ -54,8 +58,11 @@
 - Docker & Docker Compose
 - .NET 10 SDK (для локальной разработки)
 
+### Данные о городах
+Таблица городов заполняется из дампа [GeoNames](https://www.geonames.org/) (лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Перед первым запуском его нужно скачать вручную: скачайте [cities500.zip](https://download.geonames.org/export/dump/cities500.zip) и распакуйте в `assets/geonames/cities500.txt`. Если таблица пуста, а файла нет, миграции завершатся с ошибкой.
+
 ### Локальное окружение Docker
-Чтобы запустить всю инфраструктуру (Postgres, RabbitMQ, Redis) вместе с API и Worker:
+Чтобы запустить всю инфраструктуру (Postgres, RabbitMQ, Redis) вместе с API, Worker и сервисом Geocoding:
 
 ```bash
 cd deploy
@@ -65,6 +72,13 @@ docker-compose up -d --build
 После запуска будут доступны ресурсы:
 - **Swagger UI**: `http://localhost:8080/swagger`
 - **RabbitMQ Dashboard**: `http://localhost:15672` (логин: `admin`, пароль: `admin`)
+- **gRPC-сервис Geocoding**: `localhost:8090`, в Development включен reflection:
+
+```bash
+grpcurl -plaintext localhost:8090 list
+grpcurl -plaintext -d '{"query":"lon","limit":5}' localhost:8090 cities.v1.CitiesService/SearchCities
+grpcurl -plaintext -d '{"id":2643743}' localhost:8090 cities.v1.CitiesService/GetCity
+```
 
 ### Готовность к Cloud & Kubernetes
 Система построена с использованием принципов cloud-native:
@@ -76,8 +90,8 @@ docker-compose up -d --build
 
 В проекте реализована стратегия "Testing Trophy", где приоритет отдается интеграционным тестам на реальной инфраструктуре.
 
-- **Integration Tests**: Используют **Testcontainers** для запуска реальных экземпляров PostgreSQL и RabbitMQ в Docker. Это гарантирует проверку взаимодействия сервисов и базы данных в среде, максимально близкой к продакшну.
-- **Unit Tests**: Сосредоточены на сложной логике, в частности на сборке Excel-файлов и маппинге в Global Exception Handler.
+- **Integration Tests**: Используют **Testcontainers** для запуска реальных экземпляров PostgreSQL и RabbitMQ в Docker. Это гарантирует проверку взаимодействия сервисов и базы данных в среде, максимально близкой к продакшну. Города заполняются из небольшой фикстуры вместо полного дампа, а сервис Geocoding запускается внутри процесса тестов.
+- **Unit Tests**: Сосредоточены на сложной логике, в частности на сборке Excel-файлов и маппинге в Global Exception Handler, gRPC Global Exception Interceptor и gRPC-репозитории городов.
 
 Запуск тестов:
 ```bash
@@ -142,4 +156,4 @@ dotnet ef database update #TargetMigrationName# --project src/GenericReportGener
 
 #### Применение (Apply)
 
-Миграции применяются путем запуска проекта `GenericReportGenerator.Migrations`. В файле `appsettings.json` этого проекта строка `ConnectionStrings:Database` должна указывать на нужную базу данных.
+Миграции применяются путем запуска проекта `GenericReportGenerator.Migrations`. В файле `appsettings.json` этого проекта строка `ConnectionStrings:Database` должна указывать на нужную базу данных. После применения миграций проект заполняет таблицу городов из файла, указанного в `Seeding:GeoNames:FilePath`, если таблица еще пуста. Запускать его нужно из папки проекта (`dotnet run` в ней или из IDE), потому что конфигурация и относительные пути определяются от рабочей директории.

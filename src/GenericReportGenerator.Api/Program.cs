@@ -20,6 +20,7 @@ try
 
     services.AddServices(builder.Configuration);
     services.AddRepositories(builder.Configuration);
+    services.AddIntegrations(builder.Configuration);
     services.AddDatabase(builder.Configuration);
     services.AddMessegeBus(builder.Configuration);
     services.AddOptions(builder.Configuration);

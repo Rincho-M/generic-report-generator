@@ -8,7 +8,15 @@ public record GetReportResponse
 
     public ReportStatus Status { get; init; }
 
+    public long CityId { get; init; }
+
     public required string City { get; init; }
+
+    public required string CountryCode { get; init; }
+
+    public double Latitude { get; init; }
+
+    public double Longitude { get; init; }
 
     public DateOnly FromDate { get; init; }
 

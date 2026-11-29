@@ -1,4 +1,4 @@
-using GenericReportGenerator.Infrastructure.Features.WeatherReports;
+﻿using GenericReportGenerator.Infrastructure.Features.WeatherReports;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports.ReportFiles;
 using GenericReportGenerator.Infrastructure.Features.WeatherReports.WeatherData;
 
@@ -25,10 +25,11 @@ public class ReportFileService
 
     public async Task<string> GenerateAndSave(Report report, CancellationToken ct)
     {
+        Coordinates coordinates = new(report.Latitude, report.Longitude);
         IReadOnlyCollection<WeatherDataPoint> weatherData =
-            await _weatherRepository.GetWeatherHistory(report.City, report.FromDate, report.ToDate, ct);
+            await _weatherRepository.GetWeatherHistory(coordinates, report.FromDate, report.ToDate, ct);
 
-        Stream reportFile = _reportFileBuilder.Build(report.Id, report.City, report.FromDate, report.ToDate, weatherData);
+        Stream reportFile = _reportFileBuilder.Build(report.City, report.CountryCode, weatherData);
         string reportFilePath = await _reportFileRepository.Save(report.Id, reportFile);
 
         return reportFilePath;

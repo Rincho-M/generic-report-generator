@@ -16,6 +16,7 @@ COPY ["./src/GenericReportGenerator.Core/GenericReportGenerator.Core.csproj", "G
 COPY ["./src/GenericReportGenerator.Infrastructure/GenericReportGenerator.Infrastructure.csproj", "GenericReportGenerator.Infrastructure/"]
 RUN dotnet restore "./GenericReportGenerator.Api/GenericReportGenerator.Api.csproj"
 COPY "./src/" "."
+COPY ["./contracts/", "/contracts/"]
 
 WORKDIR "/src/GenericReportGenerator.Api"
 RUN dotnet build "./GenericReportGenerator.Api.csproj" -c $BUILD_CONFIGURATION -o "/app/build"
